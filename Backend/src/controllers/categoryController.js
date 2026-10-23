@@ -1,4 +1,5 @@
 const categoryService = require("../services/categoryService");
+const { handleControllerError } = require("../utils/errors");
 
 class CategoryController {
 
@@ -13,19 +14,14 @@ class CategoryController {
                 data: categories
             });
         } catch (error) {
-            console.error(error.message);
-
-            res.status(500).json({
-                success: false,
-                message: "Failed to fetch categories"
-            });
+            return handleControllerError(res, error, "Failed to fetch categories");
         }
     }
 
     // GET category by ID
     async getCategoryById(req, res) {
         try {
-            const categoryId = Number(req.params.id);
+            const categoryId = req.params.id;
 
             const category = await categoryService.getCategoryById(categoryId);
 
@@ -34,12 +30,7 @@ class CategoryController {
                 data: category
             });
         } catch (error) {
-            res.status(error.statusCode || 500).json({
-                success: false,
-                message: error.statusCode
-                    ? error.message
-                    : "Failed to fetch category"
-            });
+            return handleControllerError(res, error, "Failed to fetch category");
         }
     }
 
@@ -54,19 +45,14 @@ class CategoryController {
                 data: category
             });
         } catch (error) {
-            res.status(error.statusCode || 500).json({
-                success: false,
-                message: error.statusCode
-                    ? error.message
-                    : "Failed to create category"
-            });
+            return handleControllerError(res, error, "Failed to create category");
         }
     }
 
     // PUT update category
     async updateCategory(req, res) {
         try {
-            const categoryId = Number(req.params.id);
+            const categoryId = req.params.id;
 
             const category = await categoryService.updateCategory(
                 categoryId,
@@ -79,19 +65,14 @@ class CategoryController {
                 data: category
             });
         } catch (error) {
-            res.status(error.statusCode || 500).json({
-                success: false,
-                message: error.statusCode
-                    ? error.message
-                    : "Failed to update category"
-            });
+            return handleControllerError(res, error, "Failed to update category");
         }
     }
 
     // DELETE category
     async deleteCategory(req, res) {
         try {
-            const categoryId = Number(req.params.id);
+            const categoryId = req.params.id;
 
             await categoryService.deleteCategory(categoryId);
 
@@ -100,12 +81,7 @@ class CategoryController {
                 message: "Category deleted successfully"
             });
         } catch (error) {
-            res.status(error.statusCode || 500).json({
-                success: false,
-                message: error.statusCode
-                    ? error.message
-                    : "Failed to delete category"
-            });
+            return handleControllerError(res, error, "Failed to delete category");
         }
     }
 }

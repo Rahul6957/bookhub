@@ -1,4 +1,10 @@
 const bookRepository = require("../repositories/bookRepository");
+const { createError } = require("../utils/errors");
+const {
+    parsePositiveId,
+    parsePrice,
+    parseNonNegativeStock
+} = require("../utils/validation");
 
 class BookService {
 
@@ -7,11 +13,7 @@ class BookService {
     }
 
     async getBookById(bookId) {
-        if (!Number.isInteger(bookId) || bookId <= 0) {
-            const error = new Error("Invalid book ID");
-            error.statusCode = 400;
-            throw error;
-        }
+        bookId = parsePositiveId(bookId, "book ID");
 
         const book = await bookRepository.getBookById(bookId);
 
@@ -24,6 +26,7 @@ class BookService {
         return book;
     }
     async createBook(bookData) {
+    bookData = bookData && typeof bookData === "object" ? bookData : {};
     const {
         category_id,
         title,
@@ -33,126 +36,85 @@ class BookService {
     } = bookData;
 
     if (
-        !category_id ||
-        !title?.trim() ||
-        !author?.trim() ||
+        category_id === undefined ||
+        typeof title !== "string" || !title.trim() ||
+        typeof author !== "string" || !author.trim() ||
         price === undefined ||
         stock === undefined
     ) {
-        const error = new Error(
+        throw createError(
             "Category, title, author, price and stock are required"
+            ,400
         );
-        error.statusCode = 400;
-        throw error;
     }
 
-    if (
-        !Number.isInteger(Number(category_id)) ||
-        Number(category_id) <= 0
-    ) {
-        const error = new Error("Invalid category ID");
-        error.statusCode = 400;
-        throw error;
+    const normalizedCategoryId = parsePositiveId(category_id, "category ID");
+    const normalizedPrice = parsePrice(price);
+    const normalizedStock = parseNonNegativeStock(stock);
+    if (title.trim().length > 200 || author.trim().length > 150 ||
+        bookData.image_url !== undefined && bookData.image_url !== null &&
+        (typeof bookData.image_url !== "string" || bookData.image_url.length > 500) ||
+        bookData.description !== undefined && bookData.description !== null &&
+        typeof bookData.description !== "string") {
+        throw createError("Book fields are invalid or exceed the maximum length", 400);
     }
 
-    if (!Number.isFinite(Number(price)) || Number(price) < 0) {
-        const error = new Error("Price must be a valid non-negative number");
-        error.statusCode = 400;
-        throw error;
-    }
-
-    if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
-        const error = new Error("Stock must be a non-negative integer");
-        error.statusCode = 400;
-        throw error;
-    }
-
-    return await bookRepository.createBook({
+    return bookRepository.createBook({
         ...bookData,
-        category_id: Number(category_id),
-        price: Number(price),
-        stock: Number(stock)
+        category_id: normalizedCategoryId,
+        title: title.trim(),
+        author: author.trim(),
+        price: normalizedPrice,
+        stock: normalizedStock
     });
-}
-async updateBook(bookId, bookData) {
-    if (!Number.isInteger(bookId) || bookId <= 0) {
-        const error = new Error("Invalid book ID");
-        error.statusCode = 400;
-        throw error;
     }
 
-    const {
-        category_id,
-        title,
-        author,
-        price,
-        stock
-    } = bookData;
+    async updateBook(bookId, bookData) {
+    bookId = parsePositiveId(bookId, "book ID");
+    bookData = bookData && typeof bookData === "object" ? bookData : {};
+    const { category_id, title, author, price, stock } = bookData;
 
-    if (
-        !category_id ||
-        !title?.trim() ||
-        !author?.trim() ||
-        price === undefined ||
-        stock === undefined
-    ) {
-        const error = new Error(
-            "Category, title, author, price and stock are required"
-        );
-        error.statusCode = 400;
-        throw error;
+    if (category_id === undefined || typeof title !== "string" || !title.trim() ||
+        typeof author !== "string" || !author.trim() ||
+        price === undefined || stock === undefined) {
+        throw createError("Category, title, author, price and stock are required", 400);
     }
 
-    if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
-        const error = new Error("Invalid category ID");
-        error.statusCode = 400;
-        throw error;
-    }
-
-    if (!Number.isFinite(Number(price)) || Number(price) < 0) {
-        const error = new Error("Invalid price");
-        error.statusCode = 400;
-        throw error;
-    }
-
-    if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
-        const error = new Error("Invalid stock");
-        error.statusCode = 400;
-        throw error;
+    const normalizedCategoryId = parsePositiveId(category_id, "category ID");
+    const normalizedPrice = parsePrice(price);
+    const normalizedStock = parseNonNegativeStock(stock);
+    if (title.trim().length > 200 || author.trim().length > 150 ||
+        bookData.image_url !== undefined && bookData.image_url !== null &&
+        (typeof bookData.image_url !== "string" || bookData.image_url.length > 500) ||
+        bookData.description !== undefined && bookData.description !== null &&
+        typeof bookData.description !== "string") {
+        throw createError("Book fields are invalid or exceed the maximum length", 400);
     }
 
     const book = await bookRepository.updateBook(bookId, {
         ...bookData,
-        category_id: Number(category_id),
-        price: Number(price),
-        stock: Number(stock)
+        category_id: normalizedCategoryId,
+        title: title.trim(),
+        author: author.trim(),
+        price: normalizedPrice,
+        stock: normalizedStock
     });
 
     if (!book) {
-        const error = new Error("Book not found");
-        error.statusCode = 404;
-        throw error;
+        throw createError("Book not found", 404);
     }
-
     return book;
-}
-async deleteBook(bookId) {
-    if (!Number.isInteger(bookId) || bookId <= 0) {
-        const error = new Error("Invalid book ID");
-        error.statusCode = 400;
-        throw error;
     }
 
+    async deleteBook(bookId) {
+    bookId = parsePositiveId(bookId, "book ID");
     const deleted = await bookRepository.deleteBook(bookId);
 
     if (!deleted) {
-        const error = new Error("Book not found or already deleted");
-        error.statusCode = 404;
-        throw error;
+        throw createError("Book not found or already deleted", 404);
     }
-
     return true;
-}
+    }
 }
 
 module.exports = new BookService();

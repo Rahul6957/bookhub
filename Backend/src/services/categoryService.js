@@ -1,4 +1,6 @@
 const categoryRepository = require("../repositories/categoryRepository");
+const { createError } = require("../utils/errors");
+const { parsePositiveId } = require("../utils/validation");
 
 class CategoryService {
 
@@ -9,11 +11,7 @@ class CategoryService {
 
     // Get category by ID
     async getCategoryById(categoryId) {
-        if (!Number.isInteger(categoryId) || categoryId <= 0) {
-            const error = new Error("Invalid category ID");
-            error.statusCode = 400;
-            throw error;
-        }
+        categoryId = parsePositiveId(categoryId, "category ID");
 
         const category = await categoryRepository.getCategoryById(categoryId);
 
@@ -28,12 +26,16 @@ class CategoryService {
 
     // Create category
     async createCategory(categoryData) {
+        categoryData = categoryData && typeof categoryData === "object" ? categoryData : {};
         const { category_name, description } = categoryData;
 
-        if (!category_name || !category_name.trim()) {
-            const error = new Error("Category name is required");
-            error.statusCode = 400;
-            throw error;
+        if (typeof category_name !== "string" || !category_name.trim()) {
+            throw createError("Category name is required", 400);
+        }
+        if (category_name.trim().length > 100 ||
+            description !== undefined && description !== null &&
+            (typeof description !== "string" || description.length > 255)) {
+            throw createError("Category name or description exceeds the maximum length", 400);
         }
 
         return await categoryRepository.createCategory({
@@ -44,18 +46,18 @@ class CategoryService {
 
     // Update category
     async updateCategory(categoryId, categoryData) {
-        if (!Number.isInteger(categoryId) || categoryId <= 0) {
-            const error = new Error("Invalid category ID");
-            error.statusCode = 400;
-            throw error;
-        }
+        categoryId = parsePositiveId(categoryId, "category ID");
+        categoryData = categoryData && typeof categoryData === "object" ? categoryData : {};
 
         const { category_name, description } = categoryData;
 
-        if (!category_name || !category_name.trim()) {
-            const error = new Error("Category name is required");
-            error.statusCode = 400;
-            throw error;
+        if (typeof category_name !== "string" || !category_name.trim()) {
+            throw createError("Category name is required", 400);
+        }
+        if (category_name.trim().length > 100 ||
+            description !== undefined && description !== null &&
+            (typeof description !== "string" || description.length > 255)) {
+            throw createError("Category name or description exceeds the maximum length", 400);
         }
 
         const category = await categoryRepository.updateCategory(
@@ -77,11 +79,7 @@ class CategoryService {
 
     // Delete category
     async deleteCategory(categoryId) {
-        if (!Number.isInteger(categoryId) || categoryId <= 0) {
-            const error = new Error("Invalid category ID");
-            error.statusCode = 400;
-            throw error;
-        }
+        categoryId = parsePositiveId(categoryId, "category ID");
 
         const deleted = await categoryRepository.deleteCategory(categoryId);
 

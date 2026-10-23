@@ -61,15 +61,11 @@ class CategoryRepository {
             WHERE category_id = ?
         `;
 
-        const [result] = await pool.execute(query, [
+        await pool.execute(query, [
             category_name,
             description || null,
             categoryId
         ]);
-
-        if (result.affectedRows === 0) {
-            return null;
-        }
 
         return this.getCategoryById(categoryId);
     }

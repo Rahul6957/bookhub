@@ -1,4 +1,5 @@
 const bookService = require("../services/bookService");
+const { handleControllerError } = require("../utils/errors");
 
 class BookController {
 
@@ -12,17 +13,12 @@ class BookController {
                 data: books
             });
         } catch (error) {
-            console.error(error.message);
-
-            res.status(500).json({
-                success: false,
-                message: "Failed to fetch books"
-            });
+            return handleControllerError(res, error, "Failed to fetch books");
         }
     }
     async updateBook(req, res) {
     try {
-        const bookId = Number(req.params.id);
+        const bookId = req.params.id;
 
         const book = await bookService.updateBook(
             bookId,
@@ -35,19 +31,14 @@ class BookController {
             data: book
         });
     } catch (error) {
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.statusCode
-                ? error.message
-                : "Failed to update book"
-        });
+        return handleControllerError(res, error, "Failed to update book");
     }
     
 }
 
     async getBookById(req, res) {
         try {
-            const bookId = Number(req.params.id);
+            const bookId = req.params.id;
             const book = await bookService.getBookById(bookId);
 
             res.status(200).json({
@@ -55,12 +46,7 @@ class BookController {
                 data: book
             });
         } catch (error) {
-            res.status(error.statusCode || 500).json({
-                success: false,
-                message: error.statusCode
-                    ? error.message
-                    : "Failed to fetch book"
-            });
+            return handleControllerError(res, error, "Failed to fetch book");
         }
     }
 
@@ -74,19 +60,12 @@ class BookController {
             data: book
         });
     } catch (error) {
-        console.error(error.message);
-
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.statusCode
-                ? error.message
-                : "Failed to create book"
-        });
+        return handleControllerError(res, error, "Failed to create book");
     }
 }
 async deleteBook(req, res) {
     try {
-        const bookId = Number(req.params.id);
+        const bookId = req.params.id;
 
         await bookService.deleteBook(bookId);
 
@@ -95,12 +74,7 @@ async deleteBook(req, res) {
             message: "Book deleted successfully"
         });
     } catch (error) {
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.statusCode
-                ? error.message
-                : "Failed to delete book"
-        });
+        return handleControllerError(res, error, "Failed to delete book");
     }
 }
 }

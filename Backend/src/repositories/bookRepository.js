@@ -27,7 +27,7 @@ class BookRepository {
         WHERE book_id = ? AND is_active = TRUE
     `;
 
-    const [result] = await pool.execute(query, [
+    await pool.execute(query, [
         category_id,
         title,
         author,
@@ -37,10 +37,6 @@ class BookRepository {
         image_url || null,
         bookId
     ]);
-
-    if (result.affectedRows === 0) {
-        return null;
-    }
 
     return this.getBookById(bookId);
 }
