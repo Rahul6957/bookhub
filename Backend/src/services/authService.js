@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const authRepository = require("../repositories/authRepository");
 const { createError } = require("../utils/errors");
+const JWT_SECRET = "my_bookhub_super_secret_key_2026";
 
 class AuthService {
     async register(userData = {}) {
@@ -67,10 +68,7 @@ class AuthService {
             throw createError("Invalid email or password", 401);
         }
 
-        const secret = process.env.JWT_SECRET;
-        if (!secret) {
-            throw new Error("JWT_SECRET is not configured");
-        }
+    const secret = JWT_SECRET;
 
         const token = jwt.sign(
             { userId: user.user_id },
