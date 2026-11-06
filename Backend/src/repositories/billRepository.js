@@ -24,16 +24,9 @@ class BillRepository {
                 throw error;
             }
 
-            let [bills] = await connection.execute(
-                `SELECT bill_id, order_id, bill_number, subtotal, delivery_charge,
-                        grand_total, payment_method, payment_status, generated_at
-                 FROM bills WHERE order_id = ? LIMIT 1`,
-                [orderId]
-            );
+            let [bills] = await connection.execute(`SELECT bill_id, order_id, bill_number, subtotal, delivery_charge, grand_total, payment_method, payment_status, generated_at FROM bills WHERE order_id = ? LIMIT 1`,[orderId] );
             if (!bills.length) {
-                const [totals] = await connection.execute(
-                    `SELECT CAST(COALESCE(SUM(subtotal), 0) AS DECIMAL(10, 2)) AS subtotal
-                     FROM order_items WHERE order_id = ?`,
+                const [totals] = await connection.execute(`SELECT CAST(COALESCE(SUM(subtotal), 0) AS DECIMAL(10, 2)) AS subtotalFROM order_items WHERE order_id = ?`,
                     [orderId]
                 );
                 const subtotal = totals[0].subtotal;
@@ -41,19 +34,8 @@ class BillRepository {
                 const grandTotal = fromCents(toCents(subtotal));
                 const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
                 const billNumber = `BH-${date}-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
-                await connection.execute(
-                    `INSERT INTO bills
-                        (order_id, bill_number, subtotal, delivery_charge, grand_total,
-                         payment_method, payment_status)
-                     VALUES (?, ?, ?, ?, ?, 'COD', 'PENDING')`,
-                    [orderId, billNumber, subtotal, deliveryCharge, grandTotal]
-                );
-                [bills] = await connection.execute(
-                    `SELECT bill_id, order_id, bill_number, subtotal, delivery_charge,
-                            grand_total, payment_method, payment_status, generated_at
-                     FROM bills WHERE order_id = ? LIMIT 1`,
-                    [orderId]
-                );
+                await connection.execute( `INSERT INTO bills(order_id, bill_number, subtotal, delivery_charge, grand_total,payment_method, payment_status)VALUES (?, ?, ?, ?, ?, 'COD', 'PENDING')`, [orderId, billNumber, subtotal, deliveryCharge, grandTotal]);
+                [bills] = await connection.execute(`SELECT bill_id, order_id, bill_number, subtotal, delivery_charge, grand_total, payment_method, payment_status, generated_at FROM bills WHERE order_id = ? LIMIT 1`, [orderId] );
             }
 
             const [items] = await connection.execute(
