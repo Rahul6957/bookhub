@@ -17,7 +17,7 @@ class BookRepository {
 
     // Get all active books
     async getAllBooks() {
-        const query = ` SELECTbook_id,category_id,title,author,description,price,stock,image_url FROM books WHERE is_active = TRUE ORDER BY book_id DESC`;
+        const query = ` SELECT book_id,category_id,title,author,description,price,stock,image_url FROM books WHERE is_active = TRUE ORDER BY book_id DESC`;
         const [rows] = await pool.query(query);
         return rows.map(row => new Book(row));
     }
